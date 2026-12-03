@@ -23,6 +23,8 @@ class ChatBot:
         self.input_tokens = 0
         self.output_tokens = 0
 
+        self.iteration = 0
+
 
     def trim_messages(self, max_number=4):
         if len(self.messages) < max_number:
@@ -34,7 +36,35 @@ class ChatBot:
         trimmed_messages = other_messages[-max_number: ]
 
         self.messages = [*system_messages, *trimmed_messages]
+    
+    def summarize_messages(self):
+        if self.iteration % 5 != 0:
+            return
 
+        system_messages = [m for m in self.messages if m['role'] == 'system']
+        other_messages = [m for m in self.messages if m['role'] != 'system']
+
+        early_messages, last_messages = (other_messages[0:5], other_messages[5:])
+
+        response = self.llm.chat.completions.create(
+                model='openai/gpt-oss-20b',
+                messages=[
+                        {
+                            'role': 'system',
+                            'content': 'Summarize these messages concisely, keeping key facts and decisions.'
+                        }, *early_messages
+                    ],
+                )
+        summarize_messages = {
+            'role': 'system',
+            'content': f''' This is a  summary of the five  early messages:
+            {response.choices[0].message.content}
+            '''
+        }
+
+        self.messages = [*system_messages, summarize_messages, *last_messages]
+
+        print('Summarization was successful')
 
     def bot(self, message):
         self.messages.append({
@@ -70,7 +100,8 @@ class ChatBot:
             'content': response_text
         })
 
-        self.trim_messages()
+        # self.trim_messages()
+        self.summarize_messages()
 
         return response_text
 
@@ -78,6 +109,8 @@ class ChatBot:
         # get_encoding('cl100k_base')
         encoding = AutoTokenizer.from_pretrained('Qwen/Qwen2.5-7B-Instruct')
         while True: 
+            self.iteration += 1
+            
             user_input = input('Ask something: (type "q" to terminate): ').strip().lower()
 
             if user_input == 'q':
