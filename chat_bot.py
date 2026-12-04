@@ -7,6 +7,7 @@ from transformers import AutoTokenizer
 
 dotenv.load_dotenv()
 
+
 class ChatBot:
     def __init__(self):
         self.llm = OpenAI(
@@ -25,7 +26,6 @@ class ChatBot:
 
         self.iteration = 0
 
-
     def trim_messages(self, max_number=4):
         if len(self.messages) < max_number:
             return
@@ -33,10 +33,10 @@ class ChatBot:
         system_messages = [m for m in self.messages if m['role'] == 'system']
         other_messages = [m for m in self.messages if m['role'] != 'system']
 
-        trimmed_messages = other_messages[-max_number: ]
+        trimmed_messages = other_messages[-max_number:]
 
         self.messages = [*system_messages, *trimmed_messages]
-    
+
     def summarize_messages(self):
         if self.iteration % 5 != 0:
             return
@@ -44,17 +44,19 @@ class ChatBot:
         system_messages = [m for m in self.messages if m['role'] == 'system']
         other_messages = [m for m in self.messages if m['role'] != 'system']
 
-        early_messages, last_messages = (other_messages[0:5], other_messages[5:])
+        early_messages, last_messages = (
+            other_messages[0:5], other_messages[5:])
 
         response = self.llm.chat.completions.create(
-                model='openai/gpt-oss-20b',
-                messages=[
-                        {
-                            'role': 'system',
-                            'content': 'Summarize these messages concisely, keeping key facts and decisions.'
-                        }, *early_messages
-                    ],
-                )
+            model='openai/gpt-oss-20b',
+            messages=[
+                {
+                    'role': 'system',
+                    'content': 'Summarize these messages concisely, keeping key facts and decisions.'
+                }, *early_messages
+            ],
+        )
+
         summarize_messages = {
             'role': 'system',
             'content': f''' This is a  summary of the five  early messages:
@@ -76,7 +78,7 @@ class ChatBot:
             model='openai/gpt-oss-20b',
             messages=self.messages,
             stream=True
-            )
+        )
 
         response_text = ''
 
@@ -94,7 +96,7 @@ class ChatBot:
                 self.output_tokens += chunk.usage.completion_tokens
 
         print()
-        
+
         self.messages.append({
             'role': 'assistant',
             'content': response_text
@@ -108,10 +110,11 @@ class ChatBot:
     def chat(self):
         # get_encoding('cl100k_base')
         encoding = AutoTokenizer.from_pretrained('Qwen/Qwen2.5-7B-Instruct')
-        while True: 
+        while True:
             self.iteration += 1
-            
-            user_input = input('Ask something: (type "q" to terminate): ').strip().lower()
+
+            user_input = input(
+                'Ask something: (type "q" to terminate): ').strip().lower()
 
             if user_input == 'q':
                 print('Good luck')
@@ -136,12 +139,15 @@ class ChatBot:
 
         print(f'Consumed tokens: {self.total_tokens}')
 
-        print(f'${(self.input_tokens * 0.05 + self.output_tokens * 0.08) / 1_000_000}')
-    
+        print(
+            f'${(self.input_tokens * 0.05 + self.output_tokens * 0.08) / 1_000_000}')
+
+
 def main():
     bot = ChatBot()
     bot.chat()
     bot.report()
+
 
 if __name__ == '__main__':
     main()
