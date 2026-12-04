@@ -12,10 +12,36 @@ class Analyzer:
             base_url='https://api.groq.com/openai/v1'
         )
 
-        self.messages = [{
-            'role': 'system',
-            'content': 'Classify the sentiment of the  text as positive, negative or neutral'
-        }]
+        self.messages = [
+            {
+                'role': 'system',
+                'content': 'Classify the sentiment of the  text as positive, negative or neutral'
+            },
+            {
+                'role': 'user',
+                'content': 'I absolutely loved this restaurant!'
+            },
+            {
+                'role': 'assistant',
+                'content': 'sentiment: positive'
+            },
+            {
+                'role': 'user',
+                'content': 'the wait time was way too long'
+            },
+            {
+                'role': 'assistant',
+                'content': 'sentiment: negative'
+            },
+            {
+                'role': 'user',
+                'content': 'it was an average experience, nothing special'
+            },
+            {
+                'role': 'assistant',
+                'content': 'sentiment: neutral'
+            }
+        ]
 
     def sentiment_analysis(self, text):
         response = self.llm.chat.completions.create(
