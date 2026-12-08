@@ -1,12 +1,27 @@
 from pypdf import PdfReader
+import hashlib
 from langchain_core.documents import Document
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 from langchain_huggingface import HuggingFaceEmbeddings
+from langchain_chroma import Chroma
 
 model = HuggingFaceEmbeddings(
     model_name='sentence-transformers/all-MiniLM-L6-v2',
     encode_kwargs={'normalize_embeddings': True}
 )
+
+vectorstore = Chroma(
+    collection_name='medical_data',
+    embedding_function=model,
+    persist_directory='./chroma',
+    collection_metadata={'hnsw:space': 'cosine'}
+)
+
+
+def generate_id(docs):
+    return [
+        hashlib.md5(doc.page_content.encode()).hexdigest() for doc in docs
+    ]
 
 def read_pdf__file(file_name):
     docs = []
@@ -31,12 +46,28 @@ def main():
 
     chunks = splitter.split_documents(docs)
 
-    texts = [chunk.page_content for chunk in chunks]
+    ids = generate_id(chunks)
 
-    vectors = model.embed_documents(texts)
+    vectorstore.add_documents(chunks, ids=ids)
 
-    print(len(vectors))
-    print(vectors[0])
+    while True:
+        user_input = input(
+            'Ask something: (type "q" to terminate): ').strip().lower()
+
+        if user_input == 'q':
+            print('Good luck')
+            break
+
+        retrieved_chunks = vectorstore.similarity_search_with_score(user_input, k=3)
+
+        for i, (doc, score) in enumerate(retrieved_chunks):
+            print(f'---- chunk {i} ---- \n')
+            print(f'Score: {score:.3f}')
+            print(f"Metadata: source: {doc.metadata['source']}")
+            print(f"Page: {doc.metadata['page']}")
+            print(f'{doc.page_content[:200]}\n')
+
+
 
 if __name__ == '__main__':
     main()
